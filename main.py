@@ -102,9 +102,39 @@ async def main():
 		start_time = pygame.time.get_ticks()
 
 
+	active_finger = None
+	touch_types = {
+		pygame.FINGERDOWN: pygame.MOUSEBUTTONDOWN,
+		pygame.FINGERMOTION: pygame.MOUSEMOTION,
+		pygame.FINGERUP: pygame.MOUSEBUTTONUP,
+	}
+
 	while running:
 
 		for event in pygame.event.get():
+			# Translate one finger into the same pixel coordinates as the mouse.
+			if event.type in touch_types:
+				finger = (event.touch_id, event.finger_id)
+				if event.type == pygame.FINGERDOWN:
+					if active_finger is not None or dragging:
+						continue
+					active_finger = finger
+				elif finger != active_finger:
+					continue
+
+				width, height = screen.get_size()
+				x = max(0, min(width - 1, int(event.x * width)))
+				y = max(0, min(height - 1, int(event.y * height)))
+				if event.type == pygame.FINGERUP:
+					active_finger = None
+					if dragging:
+						drag_pos = (x - drag_offset[0], y - drag_offset[1])
+				event = pygame.event.Event(touch_types[event.type], pos=(x, y), button=1)
+			elif event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP):
+				# SDL can also send mouse events for the same touch.
+				if getattr(event, "touch", False) or active_finger is not None:
+					continue
+
 			if event.type == pygame.QUIT:
 				running = False
 
@@ -154,7 +184,7 @@ async def main():
 				MUTED = not MUTED
 				mute_button.text = "Unmute" if MUTED else "Mute"
 
-			if event.type == pygame.MOUSEBUTTONDOWN  and event.button == 1:
+			if (event.type == pygame.MOUSEBUTTONDOWN  and event.button == 1):
 				mouse_pos = event.pos
 
 				############################
@@ -232,11 +262,11 @@ async def main():
 						    mouse_pos[1] - card_rect.y
 						)
 
-			elif event.type == pygame.MOUSEMOTION:
+			elif (event.type == pygame.MOUSEMOTION):
 				if dragging:
 					drag_pos = (event.pos[0] - drag_offset[0],event.pos[1] - drag_offset[1])
 
-			elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+			elif (event.type == pygame.MOUSEBUTTONUP and event.button == 1):
 				if dragging:
 					print("card released")
 					dragged_card.is_grabbed = False

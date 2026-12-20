@@ -42,13 +42,13 @@ def get_tableu_pos(i, j):
 
 COLORS = pygame.color.THECOLORS
 
-screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+ASSET_ROOT = Path(__file__).resolve().parent
 
 
 def load_card_image(path):
-	card = pygame.image.load(path).convert_alpha()
+	card = pygame.image.load(str(ASSET_ROOT / path)).convert_alpha()
 	#card = pygame.transform.smoothscale(card, (150, 210))
-	card = pygame.transform.smoothscale(card, (STANDARD_CARD_WIDTH, STANDARD_CARD_HEIGHT))
+	card = pygame.transform.smoothscale(card, (int(STANDARD_CARD_WIDTH), int(STANDARD_CARD_HEIGHT)))
 	return card
 
 
@@ -61,7 +61,11 @@ def load_card_image(path):
 #JOKER_BLACK = load_card_image(CARDS_PATH / "png cards" / "card fronts" / "jokers" / "black joker.png")
 #JOKER_RED = load_card_image(CARDS_PATH / "png cards" / "card fronts" / "jokers" / "red joker.png")
 
-BACK_OF_CARD = load_card_image(CARDS_PATH / "png cards" / "card backs" / "card back blue.png")
+BACK_OF_CARD = None
+
+def init_card_images():
+	global BACK_OF_CARD
+	BACK_OF_CARD = load_card_image(CARDS_PATH / "png cards" / "card backs" / "card back blue.png")
 
 
 class Button:
@@ -85,8 +89,8 @@ class Button:
 
 	def is_clicked(self, event):
 		return (
-			event.type == pygame.MOUSEBUTTONDOWN
-			and event.button == 1
+			((event.type == pygame.MOUSEBUTTONDOWN
+			and event.button == 1) or (event.type == pygame.FINGERDOWN))
 			and self.rect.collidepoint(event.pos)
 		)
 
